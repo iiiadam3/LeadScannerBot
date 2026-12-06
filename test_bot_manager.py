@@ -58,6 +58,36 @@ def test_different_words_give_different_ids():
 
 
 # ---------------------------------------------------------------------------
+# Adding a keyword: commands are never saved as keywords
+# ---------------------------------------------------------------------------
+def fake_message(text):
+    from types import SimpleNamespace
+    return SimpleNamespace(text=text, chat=SimpleNamespace(id=42))
+
+
+@pytest.mark.parametrize("command", ["/start", "/menu", "/help", "/start@SomeBot"])
+def test_a_command_while_adding_a_keyword_shows_the_menu_instead(monkeypatch, command):
+    def no_db(*args, **kwargs):
+        raise AssertionError("a command must not reach the database")
+
+    shown = []
+    monkeypatch.setattr(bot_manager, "get_db_connection", no_db)
+    monkeypatch.setattr(bot_manager, "send_main_menu", shown.append)
+
+    bot_manager.process_new_keyword(fake_message(command), "context")
+    assert shown == [42]
+
+
+def test_cancel_still_cancels(monkeypatch):
+    sent = []
+    monkeypatch.setattr(bot_manager, "get_db_connection", lambda: pytest.fail("no DB on cancel"))
+    monkeypatch.setattr(bot_manager.bot, "send_message", lambda chat_id, text, **kw: sent.append(text))
+
+    bot_manager.process_new_keyword(fake_message("/cancel"), "context")
+    assert len(sent) == 1 and "בוטלה" in sent[0]
+
+
+# ---------------------------------------------------------------------------
 # Webhook registration
 # ---------------------------------------------------------------------------
 def test_webhook_url_joins_base_and_token():
