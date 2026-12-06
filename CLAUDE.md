@@ -61,7 +61,6 @@ A DB error for one user rolls back and moves on to the next user.
 - Table definitions live only in `db_schema.py`. A schema change goes there and must stay idempotent, because both processes run it.
 - `chat_id` is stored as TEXT. Both processes convert it with `str(...)`.
 - `leads.date` is the feed's raw date TEXT (legacy; sorts alphabetically). `published_at` (TIMESTAMPTZ) is filled by the scanner from `parse_published(date_str)` and is `NULL` when the date cannot be parsed. `found_at` (TIMESTAMPTZ, default `now()`) is when the row was saved; rows from before it existed are `NULL`.
-- The `score` column is legacy and always written as 0; `ai_score` is the real score.
 
 ## Conventions
 - User-facing Telegram text (bot menus, notifications) is in **Hebrew** and uses Telegram `Markdown` parse mode. Some comments in `bot_manager.py` are also Hebrew.
