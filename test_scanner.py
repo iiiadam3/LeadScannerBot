@@ -338,6 +338,16 @@ def test_send_telegram_notification_returns_false_without_token():
     assert send_telegram_notification(None, "u1", "t", "l", "d", "TestSource") is False
 
 
+@patch("LeadScanner.requests.post")
+def test_notification_escapes_markdown_in_the_title(mock_post):
+    """An unescaped "_" or "*" makes Telegram reject the whole message with a 400."""
+    send_telegram_notification(TOKEN, "u1", "C# *urgent* node_js [remote]",
+                               "https://example.com/x", "d", "TestSource")
+    text = mock_post.call_args.kwargs["json"]["text"]
+    assert "C# \\*urgent\\* node\\_js \\[remote]" in text
+    assert "(https://example.com/x)" in text  # the link itself stays a working link
+
+
 VALID_RSS = b"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>t</title>
 <item><title>Hiring a dev</title><link>https://example.com/1</link></item>

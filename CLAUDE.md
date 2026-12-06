@@ -37,7 +37,7 @@ Two independent processes share one PostgreSQL database (Supabase). Neither impo
 - **`bot_manager.py`**: a Flask + pyTelegramBotAPI webhook server deployed on Render with the start command `python bot_manager.py`. Telegram POSTs to `/<TELEGRAM_TOKEN>`. Users add and delete keywords and view stats through inline-keyboard callbacks (`add_service`, `manage_services`, `del_srv_<digest>`, `menu_stats`, `main_menu`). It writes to `keywords` and reads `leads`.
   - Importing the module has side effects, on purpose, so startup also works under a server such as gunicorn, which never runs `__main__`: it raises `RuntimeError` if `TELEGRAM_TOKEN` is unset (the route is built from the token), then calls `ensure_schema()` (runs `init_schema` with a 10 s connect timeout) and `configure_webhook()` (registers `WEBHOOK_URL` or `RENDER_EXTERNAL_URL` with Telegram). Both log and return `False` on failure or missing config instead of stopping startup.
   - Delete buttons carry `del_srv_` + a 16-char SHA-256 digest of the keyword (`service_token`), because Telegram caps `callback_data` at 64 bytes and Hebrew costs 2 bytes per letter. `delete_service` looks the keyword up by digest among the user's keywords.
-  - User-supplied text goes through `escape_markdown` before being put into a Markdown message. Keywords are lowercased, stripped and capped at `MAX_KEYWORD_LENGTH = 60`.
+  - User-supplied text goes through `escape_markdown` before being put into a Markdown message (`LeadScanner.py` has its own copy for alert titles). While the bot waits for a keyword, any message starting with `/` shows the main menu instead of being saved. Keywords are lowercased, stripped and capped at `MAX_KEYWORD_LENGTH = 60`.
 
 ### Filtering pipeline (`process_entry`)
 Each check is cheaper than the next one, and the order matters:
@@ -60,6 +60,8 @@ A DB error for one user rolls back and moves on to the next user.
 ### Database notes
 - Table definitions live only in `db_schema.py`. A schema change goes there and must stay idempotent, because both processes run it.
 - `chat_id` is stored as TEXT. Both processes convert it with `str(...)`.
+- `leads.date` is the feed's raw date TEXT (legacy; sorts alphabetically). `published_at` (TIMESTAMPTZ) is filled by the scanner from `parse_published(date_str)` and is `NULL` when the date cannot be parsed. `found_at` (TIMESTAMPTZ, default `now()`) is when the row was saved; rows from before it existed are `NULL`.
+- The `score` column is legacy and always written as 0; `ai_score` is the real score.
 
 ## Conventions
 - User-facing Telegram text (bot menus, notifications) is in **Hebrew** and uses Telegram `Markdown` parse mode. Some comments in `bot_manager.py` are also Hebrew.

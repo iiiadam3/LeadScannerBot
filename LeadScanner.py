@@ -123,15 +123,29 @@ def get_ai_score(title, description):
         return None
 
 
+# Characters that Telegram's Markdown treats as formatting. bot_manager.py escapes
+# the same set; the two processes do not import each other, so it is repeated here.
+_MARKDOWN_ESCAPES = str.maketrans({character: "\\" + character for character in "_*`["})
+
+
+def escape_markdown(text):
+    """Make feed text safe to drop into a Markdown message.
+
+    Left as is, a title such as "node_js dev" or "C# *urgent*" makes Telegram reject
+    the whole message with a 400, so the lead is saved but never sent.
+    """
+    return str(text).translate(_MARKDOWN_ESCAPES)
+
+
 def send_telegram_notification(bot_token, chat_id, title, link, date_str, source):
     """Return True if Telegram accepted the message, False otherwise."""
     if not bot_token or not chat_id:
         return False
 
     message = (
-        f"🎯 *ליד חדש מ-{source}!*\n\n"
-        f"📌 *כותרת:* {title}\n"
-        f"📅 *תאריך:* {date_str}\n\n"
+        f"🎯 *ליד חדש מ-{escape_markdown(source)}!*\n\n"
+        f"📌 *כותרת:* {escape_markdown(title)}\n"
+        f"📅 *תאריך:* {escape_markdown(date_str)}\n\n"
         f"🔗 [לחץ כאן לפתיחת הפוסט]({link})"
     )
     try:
