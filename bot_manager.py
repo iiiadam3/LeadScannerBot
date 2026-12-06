@@ -223,6 +223,12 @@ def process_new_keyword(message, category):
     if not message.text or message.text == '/cancel':
         bot.send_message(message.chat.id, "הפעולה בוטלה.\n_(לחץ /start לחזרה לתפריט הראשי)_", parse_mode="Markdown")
         return
+    if message.text.startswith('/'):
+        # While waiting for a keyword, this step receives every message, commands
+        # included. A command such as /start was being saved as a keyword; treat it
+        # as leaving the step and show the menu instead.
+        send_main_menu(message.chat.id)
+        return
 
     word = message.text.lower().strip()
     user_chat_id = str(message.chat.id)
