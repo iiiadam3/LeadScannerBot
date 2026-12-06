@@ -134,7 +134,7 @@ def test_ai_called_once_for_multiple_matching_users(ai, notify):
 
     ai.assert_called_once_with(HOT_ENTRY["title"], HOT_ENTRY["summary"])
     assert cur.execute.call_count == 2
-    saved_for = [c.args[1][5] for c in cur.execute.call_args_list]
+    saved_for = [c.args[1][4] for c in cur.execute.call_args_list]
     assert saved_for == ["u1", "u2"]
     assert [c.args[1] for c in notify.call_args_list] == ["u1", "u2"]
 
@@ -145,7 +145,7 @@ def test_saved_row_contents(ai, notify):
 
     params = cur.execute.call_args.args[1]
     assert params == (HOT_ENTRY["published"], HOT_ENTRY["title"],
-                      HOT_ENTRY["link"], 0, 8, "u1",
+                      HOT_ENTRY["link"], 8, "u1",
                       datetime(2026, 1, 5, 10, 0, tzinfo=timezone.utc))
     conn.commit.assert_called_once()
 

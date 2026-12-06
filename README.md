@@ -1,5 +1,7 @@
 # LeadScannerBot 🎯
 
+[![tests](https://github.com/iiiadam3/LeadScannerBot/actions/workflows/tests.yml/badge.svg)](https://github.com/iiiadam3/LeadScannerBot/actions/workflows/tests.yml)
+
 Finds people who are looking to pay for freelance work, scores how serious they are with an LLM, and sends the good ones to Telegram. Each user sets their own keywords, so one bot serves several freelancers.
 
 ## How it works

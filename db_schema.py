@@ -15,7 +15,6 @@ def init_schema(conn):
                 date TEXT,
                 title TEXT,
                 link TEXT,
-                score INTEGER,
                 ai_score INTEGER,
                 chat_id TEXT,
                 CONSTRAINT leads_link_chat_id_key UNIQUE (link, chat_id)
@@ -32,6 +31,8 @@ def init_schema(conn):
         # published_at = when the job was posted, taken from the feed (unlike found_at).
         # No default: only the feed knows this date, so the scanner supplies it.
         cur.execute("ALTER TABLE leads ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;")
+        # Legacy column that was always written as 0; ai_score is the real score.
+        cur.execute("ALTER TABLE leads DROP COLUMN IF EXISTS score;")
 
         # Mirrors the Supabase table; bot_manager.py's ON CONFLICT relies on UNIQUE (word, chat_id).
         cur.execute(

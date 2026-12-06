@@ -302,11 +302,11 @@ def process_entry(conn, entry, source, profiles, patterns, telegram_token, stats
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO leads (date, title, link, score, ai_score, chat_id, published_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    INSERT INTO leads (date, title, link, ai_score, chat_id, published_at)
+                    VALUES (%s, %s, %s, %s, %s, %s)
                     ON CONFLICT (link, chat_id) DO NOTHING
                     """,
-                    (date_str, title, link, 0, ai_score, chat_id, published_at)
+                    (date_str, title, link, ai_score, chat_id, published_at)
                 )
                 is_new = cur.rowcount > 0
             conn.commit()
