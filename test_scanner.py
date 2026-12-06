@@ -1,6 +1,7 @@
 import requests
+from datetime import datetime, timezone
 from unittest.mock import patch, MagicMock
-from LeadScanner import compile_keyword_pattern, get_ai_score
+from LeadScanner import compile_keyword_pattern, get_ai_score, parse_published
 
 
 def test_compile_keyword_pattern_whole_word_matching():
@@ -68,7 +69,7 @@ HOT_ENTRY = {
     "title": "Hiring a Python developer",
     "summary": "Budget is $500 for a Flask API",
     "link": "https://example.com/jobs/abc",
-    "published": "Mon, 01 Jan 2026",
+    "published": "Mon, 05 Jan 2026 10:00:00 +0000",
 }
 
 
@@ -144,9 +145,19 @@ def test_saved_row_contents(ai, notify):
 
     params = cur.execute.call_args.args[1]
     assert params == (HOT_ENTRY["published"], HOT_ENTRY["title"],
-                      HOT_ENTRY["link"], 0, 8, "u1")
+                      HOT_ENTRY["link"], 0, 8, "u1",
+                      datetime(2026, 1, 5, 10, 0, tzinfo=timezone.utc))
     conn.commit.assert_called_once()
 
+@pytest.mark.parametrize("text, expected", [
+    ("Wed, 28 Oct 2026 21:42:43 +0000", datetime(2026, 10, 28, 21, 42, 43, tzinfo=timezone.utc)),
+    ("2026-11-17T14:19:02+00:00",       datetime(2026, 11, 17, 14, 19, 2, tzinfo=timezone.utc)),
+    ("2026-11-17T14:19:02",             datetime(2026, 11, 17, 14, 19, 2, tzinfo=timezone.utc)),
+    ("No Date", None),
+    ("", None),
+])
+def test_parse_published(text, expected):
+    assert parse_published(text) == expected
 
 def test_ai_failure_skips_save_and_notification(ai, notify):
     ai.return_value = None

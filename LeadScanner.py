@@ -3,6 +3,8 @@ import os
 import re
 from collections import Counter
 from contextlib import closing
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import feedparser
 import psycopg2
@@ -223,6 +225,22 @@ def format_stats(stats):
     return " ".join(f"{k}={stats.get(k, 0)}" for k in STAT_KEYS)
 
 
+def parse_published(date_str):
+    """Turn a feed's date text into a timezone-aware datetime, or None.
+
+    None means "unknown": a bad or missing date never stops a lead from being saved.
+    """
+    try:
+        dt = parsedate_to_datetime(date_str)       # RSS: "Wed, 28 Oct 2026 21:42:43 +0000"
+    except (TypeError, ValueError):
+        try:
+            dt = datetime.fromisoformat(date_str)  # Atom: "2026-11-17T14:19:02+00:00"
+        except (TypeError, ValueError):
+            return None                            # unknown format, or "No Date"
+    if dt.tzinfo is None:                          # no timezone in the text: assume UTC
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt
+
 # ==========================================
 # --- Main ---
 # ==========================================
@@ -235,6 +253,7 @@ def process_entry(conn, entry, source, profiles, patterns, telegram_token, stats
     summary = entry.get("summary", "")
     link = entry.get("link", "")
     date_str = entry.get("published", "No Date")
+    published_at = parse_published(date_str)
     content = f"{title} {summary}"
     stats["entries"] += 1
 
@@ -269,11 +288,11 @@ def process_entry(conn, entry, source, profiles, patterns, telegram_token, stats
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO leads (date, title, link, score, ai_score, chat_id)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    INSERT INTO leads (date, title, link, score, ai_score, chat_id, published_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (link, chat_id) DO NOTHING
                     """,
-                    (date_str, title, link, 0, ai_score, chat_id),
+                    (date_str, title, link, 0, ai_score, chat_id, published_at)
                 )
                 is_new = cur.rowcount > 0
             conn.commit()

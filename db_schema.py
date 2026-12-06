@@ -29,6 +29,10 @@ def init_schema(conn):
         # This way old rows stay NULL (unknown) and only new rows get now().
         cur.execute("ALTER TABLE leads ADD COLUMN IF NOT EXISTS found_at TIMESTAMPTZ;")
         cur.execute("ALTER TABLE leads ALTER COLUMN found_at SET DEFAULT now();")
+        # published_at = when the job was posted, taken from the feed (unlike found_at).
+        # No default: only the feed knows this date, so the scanner supplies it.
+        cur.execute("ALTER TABLE leads ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;")
+
         # Mirrors the Supabase table; bot_manager.py's ON CONFLICT relies on UNIQUE (word, chat_id).
         cur.execute(
             """
