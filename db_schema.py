@@ -24,6 +24,11 @@ def init_schema(conn):
         )
         # One-time cleanup of the legacy single-column constraint (no CASCADE needed).
         cur.execute("ALTER TABLE leads DROP CONSTRAINT IF EXISTS leads_link_key;")
+        # found_at = when the scanner saved the lead. Two separate statements on purpose:
+        # adding the column WITH a default would stamp today's time on all old rows.
+        # This way old rows stay NULL (unknown) and only new rows get now().
+        cur.execute("ALTER TABLE leads ADD COLUMN IF NOT EXISTS found_at TIMESTAMPTZ;")
+        cur.execute("ALTER TABLE leads ALTER COLUMN found_at SET DEFAULT now();")
         # Mirrors the Supabase table; bot_manager.py's ON CONFLICT relies on UNIQUE (word, chat_id).
         cur.execute(
             """
